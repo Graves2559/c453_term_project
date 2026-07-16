@@ -1,0 +1,5 @@
+1. An in-memory API does not preserve the data between different intilizations. Also a database backed API allows for all servers running to have access to all of the data between mutliple concurrent or past server instances.
+2. It allows for you to declutter your server file and vastly improves its readablity. Another benefit is that it makes debugging and updating much easier as instead of changing multiple instances of the same block, the developer only has to update one instance.
+3. I used 200 for a generic success code because it is the default and I used 201 for a succesful task creation. For invalid user input I used 400 for a invalid request and 404 for a valid input that does not exist. Finally I used 500 for a server error. 
+4. It will return a 404 error back to the client along with the error message: "Task not found".
+5. In another class I had already set up a Postgres server on port 5432 in another class and it took me a while to reconize it and disable that container.
