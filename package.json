@@ -20,5 +20,8 @@
 	"private": true,
 	"devDependencies": {
 		"@biomejs/biome": "2.4.13"
+	},
+	"dependencies": {
+		"express": "^5.2.1"
 	}
 }
