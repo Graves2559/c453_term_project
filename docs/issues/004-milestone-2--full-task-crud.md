@@ -11,11 +11,11 @@ Extend the task API to support full CRUD behavior.
 
 ## Requirements
 
-- [ ] GET /tasks/:id
-- [ ] PATCH /tasks/:id
-- [ ] DELETE /tasks/:id
-- [ ] Update task status
-- [ ] Return 404 when a task does not exist
+- [x] GET /tasks/:id
+- [x] PATCH /tasks/:id
+- [x] DELETE /tasks/:id
+- [x] Update task status
+- [x] Return 404 when a task does not exist
 
 ## Deliverable
 

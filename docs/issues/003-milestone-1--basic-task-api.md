@@ -11,11 +11,11 @@ Implement a basic REST API backed by PostgreSQL.
 
 ## Requirements
 
-- [ ] GET /tasks
-- [ ] POST /tasks
-- [ ] Validate input: title is required
-- [ ] Return proper HTTP status codes
-- [ ] Handle errors gracefully
+- [x] GET /tasks
+- [x] POST /tasks
+- [x] Validate input: title is required
+- [x] Return proper HTTP status codes
+- [x] Handle errors gracefully
 
 ## Deliverable
 
