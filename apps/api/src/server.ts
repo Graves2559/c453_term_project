@@ -6,10 +6,6 @@ const app = express();
 
 app.use(express.json());
 
-// ISSUE: There is no handler for the root path (`/`). Hitting http://localhost:3000/ returns
-// the default Express 404 response "Cannot GET /". Add a root route or redirect to `/health`
-// if you expect the base URL to respond.
-
 app.get("/", (_req, res) => {
 	res.redirect("/health");
 });
