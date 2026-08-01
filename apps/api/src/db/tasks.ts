@@ -1,20 +1,20 @@
 import { pool } from "./pool";
 
 export async function listTasks() {
-  const q = `SELECT id, title, description, status, created_at AS "createdAt", updated_at AS "updatedAt" FROM tasks ORDER BY id`;
+  const q = `SELECT id, title, description, status, project_id AS "projectId", assigned_to AS "assignedTo", created_at AS "createdAt", updated_at AS "updatedAt" FROM tasks ORDER BY id`;
   const res = await pool.query(q);
   return res.rows;
 }
 
 export async function getTaskById(id: number) {
-  const q = `SELECT id, title, description, status, created_at AS "createdAt", updated_at AS "updatedAt" FROM tasks WHERE id = $1`;
+  const q = `SELECT id, title, description, status, project_id AS "projectId", assigned_to AS "assignedTo", created_at AS "createdAt", updated_at AS "updatedAt" FROM tasks WHERE id = $1`;
   const res = await pool.query(q, [id]);
   return res.rows[0] ?? null;
 }
 
-export async function createTask(title: string, description: string | null, status: string) {
-  const q = `INSERT INTO tasks (title, description, status) VALUES ($1, $2, $3) RETURNING id, title, description, status, created_at AS "createdAt", updated_at AS "updatedAt"`;
-  const res = await pool.query(q, [title, description, status]);
+export async function createTask(title: string, description: string | null, status: string, projectId: number | null, assignedTo: number | null) {
+  const q = `INSERT INTO tasks (title, description, status, project_id, assigned_to) VALUES ($1, $2, $3, $4, $5) RETURNING id, title, description, status, project_id AS "projectId", assigned_to AS "assignedTo", created_at AS "createdAt", updated_at AS "updatedAt"`;
+  const res = await pool.query(q, [title, description, status, projectId, assignedTo]);
   return res.rows[0];
 }
 
@@ -38,11 +38,21 @@ export async function updateTask(id: number, fields: Record<string, any>) {
     values.push(fields.status);
   }
 
+  if (fields.projectId !== undefined) {
+    updates.push(`project_id = $${idx++}`);
+    values.push(fields.projectId);
+  }
+
+  if (fields.assignedTo !== undefined) {
+    updates.push(`assigned_to = $${idx++}`);
+    values.push(fields.assignedTo);
+  }
+
   if (updates.length === 0) return null;
 
   updates.push(`updated_at = NOW()`);
 
-  const query = `UPDATE tasks SET ${updates.join(", ")} WHERE id = $${idx} RETURNING id, title, description, status, created_at AS "createdAt", updated_at AS "updatedAt"`;
+  const query = `UPDATE tasks SET ${updates.join(", ")} WHERE id = $${idx} RETURNING id, title, description, status, project_id AS "projectId", assigned_to AS "assignedTo", created_at AS "createdAt", updated_at AS "updatedAt"`;
   values.push(id);
 
   const res = await pool.query(query, values);
