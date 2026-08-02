@@ -35,8 +35,13 @@ app.get("/db-health", async (_req, res) => {
 });
 
 import taskRouter from "./routes/taskRoutes";
+import authRouter from "./routes/authRoutes";
+import { authMiddleware } from "./middleware/auth";
 
-app.use("/tasks", taskRouter);
+app.use("/auth", authRouter);
+app.use("/tasks", authMiddleware, taskRouter);
+import projectRouter from "./routes/projectRoutes";
+app.use("/projects", authMiddleware, projectRouter);
 
 // central error handler
 app.use((err: any, _req: any, res: any, _next: any) => {

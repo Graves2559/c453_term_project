@@ -2,8 +2,8 @@ import * as db from "../db/tasks";
 
 const ALLOWED_STATUSES = ["todo", "in_progress", "done", "archived"];
 
-export async function listTasks() {
-  return db.listTasks();
+export async function listTasks(userId?: number) {
+  return db.listTasks(userId);
 }
 
 export async function getTask(id: number) {

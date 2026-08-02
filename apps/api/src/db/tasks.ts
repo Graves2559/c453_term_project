@@ -1,6 +1,19 @@
 import { pool } from "./pool";
 
-export async function listTasks() {
+export async function listTasks(userId?: number) {
+  // If userId provided, return tasks assigned to user OR tasks in projects owned by user
+  if (userId) {
+    const q = `
+      SELECT t.id, t.title, t.description, t.status, t.project_id AS "projectId", t.assigned_to AS "assignedTo", t.created_at AS "createdAt", t.updated_at AS "updatedAt"
+      FROM tasks t
+      LEFT JOIN projects p ON t.project_id = p.id
+      WHERE t.assigned_to = $1 OR p.owner_id = $1
+      ORDER BY t.id
+    `;
+    const res = await pool.query(q, [userId]);
+    return res.rows;
+  }
+
   const q = `SELECT id, title, description, status, project_id AS "projectId", assigned_to AS "assignedTo", created_at AS "createdAt", updated_at AS "updatedAt" FROM tasks ORDER BY id`;
   const res = await pool.query(q);
   return res.rows;

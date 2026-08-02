@@ -8,4 +8,6 @@ export const env = {
 	databaseUrl:
 		process.env.DATABASE_URL ||
 		"postgresql://postgres:postgres@localhost:5432/cs453",
+  jwtSecret: process.env.JWT_SECRET || "dev-secret",
+  jwtExpiresIn: process.env.JWT_EXPIRES_IN || "1h",
 };

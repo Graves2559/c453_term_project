@@ -3,9 +3,10 @@ import * as svc from "../services/taskService";
 
 const router = express.Router();
 
-router.get("/", async (req, res, next) => {
+router.get("/", async (req: any, res, next) => {
   try {
-    const tasks = await svc.listTasks();
+    const userId = req.user?.id;
+    const tasks = await svc.listTasks(userId);
     res.json(tasks);
   } catch (err) {
     next(err);
