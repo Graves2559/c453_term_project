@@ -1,233 +1,236 @@
 
-# CS453/553 Client-Server Architecture Project
+# CS453 Project Template
 
-This repository contains the **starter template** for the semester project in  
-**CS453 / CS553 – Client/Server Architectures**.
+This repository contains the API and database pieces for the CS453/553
+client/server project template. The current checkpoint demonstrates:
 
-Students will build and extend a distributed web application over the course
-of the semester. The system will evolve through several architectural stages,
-mirroring the historical evolution of modern web systems.
+- JWT authentication
+- role-based authorization with `user` and `admin`
+- ownership checks for projects and tasks
+- protected routes with correct `401`, `403`, and `404` responses
 
-The goal of the project is to help students understand **how real client/server
-systems are designed and built**, including:
+## Setup
 
-- REST API design
-- database integration
-- authentication and authorization
-- multi-service architectures
-- real-time communication
-- modern API technologies
+Requirements:
 
----
-
-# Project Overview
-
-The semester project is a **Task / Project Management System**.
-
-The application allows users to:
-
-- create projects
-- create tasks within projects
-- assign tasks to users
-- track task status
-- comment on tasks
-- view project activity
-
-This domain is intentionally simple so that the focus remains on **system
-architecture and communication between components**, rather than complex
-business logic.
-
----
-
-# Architecture Overview
-
-The system follows a typical web architecture.
-
-```shell
-Browser Client
-|
-v
-REST API
-|
-v
-PostgreSQL
-```
-
-
-Over the semester, the architecture will evolve to include additional
-components such as authentication services, real-time communication,
-and potentially additional APIs.
-
-Example extended architecture:
-
-```shell
-Browser Client
-|
-v
-API Layer
-/
-Auth API Task API
-|
-v
-PostgreSQL
-```
-
----
-
-# Technology Stack
-
-The default project stack is:
-
-Server
-- Node.js
-- TypeScript
-- Express
-
-Database
-- PostgreSQL
-
-Development Tools
-- Docker (for database)
+- Node.js 18+
 - npm
-- Git
+- Docker Desktop or Docker Engine
+- PostgreSQL client tools such as `psql` are helpful but optional
 
-Students who prefer Python may implement the server using **FastAPI**, but
-all examples and starter code will use **TypeScript**.
+1. Install dependencies.
 
----
-
-# Repository Structure
-
-```shell
-cs453-project-template
-│
-├── apps
-│ ├── api
-│ │ Server-side application
-│ │
-│ └── client
-│ Simple browser client
-│
-├── database
-│ Database schema, migrations, and seed data
-│
-├── docs
-│ Architecture documentation
-│
-├── scripts
-│ Utility scripts for development
-│
-├── docker-compose.yml
-│ Starts PostgreSQL database
-│
-└── README.md
-```
-
----
-
-# Development Setup
-
-## 1. Clone the repository
-
-```shell
-git clone <your-repository-url>
-cd cs453-project-template
-```
-
-## 2. Start the database
-
-This project uses Docker to run PostgreSQL locally.
-
-```shell
-docker-compose up -d
-```
-
-This will start a PostgreSQL database container.
-
----
-
-## 3. Install dependencies
-
-```shell
-cd apps/api
+```bash
 npm install
+npm --prefix apps/api install
 ```
 
----
+2. Create your environment file.
 
-## 4. Run the server
-```shell
+Copy [`.env.example`](.env.example) to `.env` and set at least:
+
+```env
+DATABASE_URL=postgresql://postgres:postgres@localhost:5432/cs453
+PORT=3000
+JWT_SECRET=replace-with-a-long-random-string
+JWT_EXPIRES_IN=1h
+```
+
+3. Start PostgreSQL.
+
+```bash
+npm run db:start
+```
+
+4. Create or refresh the tables.
+
+```bash
+psql "$DATABASE_URL" -f database/schema.sql
+```
+
+If you prefer to run SQL inside the Docker container, open a shell there and
+run the same `psql` command against the database.
+
+5. Start the API.
+
+```bash
 npm run dev
 ```
 
+## Administrator Account
 
-The API server should start locally.
+Register a normal user first, then promote that account in SQL:
 
----
+```sql
+UPDATE users
+SET role = 'admin'
+WHERE email = 'admin@example.com';
+```
 
-# Project Milestones
+Run that command with `psql` after registration, or change the email to match
+the account you want to promote.
 
-The project will evolve over several milestones during the semester.
+## Authentication
 
-### Milestone 1 – REST API
+### Register
 
-Students will implement:
+`POST /auth/register`
 
-- REST endpoints
-- database integration
-- CRUD operations
-- request validation
+Body:
 
----
+```json
+{
+	"email": "user@example.com",
+	"password": "secret",
+	"name": "Optional display name"
+}
+```
 
-### Milestone 2 – Authentication
+`name` is optional. If omitted, the API uses the email prefix as the display
+name.
 
-Students will add:
+### Login
 
-- user accounts
-- password hashing
-- login endpoints
-- JWT authentication
-- protected routes
+`POST /auth/login`
 
----
+Body:
 
-### Milestone 3 – Architectural Extensions
+```json
+{
+	"email": "user@example.com",
+	"password": "secret"
+}
+```
 
-Students will extend the system with at least one of the following:
+The response includes a JWT. Send it on protected requests with:
 
-- WebSockets for real-time updates
-- GraphQL API
-- multi-service architecture
-- asynchronous messaging
-- advanced API documentation
+```bash
+Authorization: Bearer <token>
+```
 
-Graduate students will complete an additional architecture extension and
-design analysis.
+## Routes
 
----
+Public routes:
 
-# Learning Goals
+- `GET /health`
+- `GET /db-health`
+- `POST /auth/register`
+- `POST /auth/login`
 
-By completing this project students should understand:
+Protected routes:
 
-- how client/server systems communicate
-- how APIs are designed and implemented
-- how databases integrate with web services
-- how authentication works in distributed systems
-- how modern web architectures evolve over time
+- `GET /projects`
+- `GET /projects/:id`
+- `POST /projects`
+- `PATCH /projects/:id`
+- `DELETE /projects/:id`
+- `GET /tasks`
+- `GET /tasks/:id`
+- `POST /tasks`
+- `PATCH /tasks/:id`
+- `DELETE /tasks/:id`
+- `GET /users` `admin` only
 
----
+## Authorization Rules
 
-# Academic Integrity
+- Normal users are authenticated as `user`.
+- New projects are owned by the user who created them.
+- A normal user can view, update, and delete only their own projects.
+- A normal user can create tasks only in projects they own.
+- A normal user can view and manage only tasks in projects they own.
+- An `admin` user can access and modify any project or task.
+- `GET /users` requires the `admin` role.
+- Requests without a valid token return `401`.
+- Logged-in users without permission return `403`.
+- Missing projects, tasks, or users return `404`.
 
-All work submitted for this project must be your own.
+## Validation and Error Handling
 
-Students may use documentation and external references, but copying code
-from other students or online repositories is considered academic misconduct.
+The API rejects bad input with JSON error responses. Examples:
 
----
+- Registration requires `email` and `password`.
+- Duplicate emails return `409`.
+- Login with wrong credentials returns `401`.
+- Project creation requires `name`.
+- Task creation requires `title` and `projectId`.
+- Invalid or missing JWTs return `401`.
+- Unknown resources return `404`.
+- Unexpected server errors return `500`.
 
-# License
+## Manual Testing Plan
 
-This repository is provided for educational use in CS453/553.
+There are no automated tests in this checkpoint, so use the following manual
+checks:
+
+1. Register a user.
+
+```bash
+curl -i -X POST http://localhost:3000/auth/register \
+	-H "Content-Type: application/json" \
+	-d '{"email":"user@example.com","password":"secret"}'
+```
+
+2. Log in and capture the JWT.
+
+```bash
+curl -i -X POST http://localhost:3000/auth/login \
+	-H "Content-Type: application/json" \
+	-d '{"email":"user@example.com","password":"secret"}'
+```
+
+3. Call a protected route without a token and confirm `401`.
+
+```bash
+curl -i http://localhost:3000/projects
+```
+
+4. Call the same route with a valid token and confirm success.
+
+```bash
+curl -i http://localhost:3000/projects \
+	-H "Authorization: Bearer <token>"
+```
+
+5. Create a project, then create a task in that project.
+
+```bash
+curl -i -X POST http://localhost:3000/projects \
+	-H "Authorization: Bearer <token>" \
+	-H "Content-Type: application/json" \
+	-d '{"name":"First project"}'
+
+curl -i -X POST http://localhost:3000/tasks \
+	-H "Authorization: Bearer <token>" \
+	-H "Content-Type: application/json" \
+	-d '{"title":"First task","projectId":1}'
+```
+
+6. Confirm a normal user cannot access the admin-only route.
+
+```bash
+curl -i http://localhost:3000/users \
+	-H "Authorization: Bearer <token>"
+```
+
+7. Promote an account to admin and confirm the same route succeeds.
+
+```bash
+psql "$DATABASE_URL" -c "UPDATE users SET role = 'admin' WHERE email = 'user@example.com';"
+```
+
+Then log in again and retry `GET /users`.
+
+## Project Structure
+
+- [apps/api/src/server.ts](apps/api/src/server.ts) wires the routes and error handler.
+- [apps/api/src/middleware/auth.ts](apps/api/src/middleware/auth.ts) verifies JWTs.
+- [apps/api/src/middleware/authorize.ts](apps/api/src/middleware/authorize.ts) checks roles.
+- [apps/api/src/services](apps/api/src/services) holds validation and authorization logic.
+- [apps/api/src/db](apps/api/src/db) holds SQL queries.
+- [database/schema.sql](database/schema.sql) defines the tables and constraints.
+
+## Notes
+
+- Use [`.env.example`](.env.example) as the starting point for local config.
+- Do not commit your real `.env`, database password, or JWT secret.
+- The root `npm run dev` script delegates to the API package.
