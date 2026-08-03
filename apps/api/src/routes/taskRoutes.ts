@@ -3,54 +3,29 @@ import * as svc from "../services/taskService";
 
 const router = express.Router();
 
-router.get("/", async (req: any, res, next) => {
-  try {
-    const userId = req.user?.id;
-    const tasks = await svc.listTasks(userId);
-    res.json(tasks);
-  } catch (err) {
-    next(err);
-  }
+router.get("/", async (req: any, res) => {
+  const tasks = await svc.listTasks(req.user);
+  res.json(tasks);
 });
 
-router.get("/:id", async (req, res, next) => {
-  try {
-    const task = await svc.getTask(Number(req.params.id));
-    res.json(task);
-  } catch (err: any) {
-    if (err && err.status) return res.status(err.status).json({ status: "error", message: err.message });
-    next(err);
-  }
+router.get("/:id", async (req: any, res) => {
+  const task = await svc.getTask(Number(req.params.id), req.user);
+  res.json(task);
 });
 
-router.post("/", async (req, res, next) => {
-  try {
-    const task = await svc.createTask(req.body);
-    res.status(201).json(task);
-  } catch (err: any) {
-    if (err && err.status) return res.status(err.status).json({ status: "error", message: err.message });
-    next(err);
-  }
+router.post("/", async (req: any, res) => {
+  const task = await svc.createTask(req.body, req.user);
+  res.status(201).json(task);
 });
 
-router.patch("/:id", async (req, res, next) => {
-  try {
-    const updated = await svc.updateTask(Number(req.params.id), req.body);
-    res.json(updated);
-  } catch (err: any) {
-    if (err && err.status) return res.status(err.status).json({ status: "error", message: err.message });
-    next(err);
-  }
+router.patch("/:id", async (req: any, res) => {
+  const updated = await svc.updateTask(Number(req.params.id), req.body, req.user);
+  res.json(updated);
 });
 
-router.delete("/:id", async (req, res, next) => {
-  try {
-    await svc.deleteTask(Number(req.params.id));
-    res.json({ status: "success", message: "Task deleted successfully" });
-  } catch (err: any) {
-    if (err && err.status) return res.status(err.status).json({ status: "error", message: err.message });
-    next(err);
-  }
+router.delete("/:id", async (req: any, res) => {
+  await svc.deleteTask(Number(req.params.id), req.user);
+  res.json({ message: "Task deleted successfully" });
 });
 
 export default router;

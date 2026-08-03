@@ -1,6 +1,11 @@
 import express from "express";
 import { env } from "./config/env";
 import { pool } from "./db/pool";
+import authRouter from "./routes/authRoutes";
+import projectRouter from "./routes/projectRoutes";
+import taskRouter from "./routes/taskRoutes";
+import userRouter from "./routes/userRoutes";
+import { authMiddleware } from "./middleware/auth";
 
 const app = express();
 
@@ -28,26 +33,25 @@ app.get("/db-health", async (_req, res) => {
 	} catch (error) {
 		console.error("Database health check failed:", error);
 		res.status(500).json({
-			status: "error",
-			database: "disconnected",
+			error: "Database connection failed",
 		});
 	}
 });
 
-import taskRouter from "./routes/taskRoutes";
-import authRouter from "./routes/authRoutes";
-import { authMiddleware } from "./middleware/auth";
-
 app.use("/auth", authRouter);
 app.use("/tasks", authMiddleware, taskRouter);
-import projectRouter from "./routes/projectRoutes";
 app.use("/projects", authMiddleware, projectRouter);
+app.use("/users", authMiddleware, userRouter);
 
-// central error handler
 app.use((err: any, _req: any, res: any, _next: any) => {
 	console.error(err);
-	if (err && err.status) return res.status(err.status).json({ status: "error", message: err.message });
-	res.status(500).json({ status: "error", message: "Internal server error" });
+	const status = typeof err?.status === "number" ? err.status : 500;
+	const message = typeof err?.message === "string" && err.message.trim() !== "" ? err.message : "Internal server error";
+	if (status === 500) {
+		res.status(500).json({ error: "Internal server error" });
+		return;
+	}
+	res.status(status).json({ error: message });
 });
 
 app.listen(env.port, () => {
